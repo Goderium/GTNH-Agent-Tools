@@ -4,6 +4,7 @@ import {collectionWidget,expandFlow,resizeOnlyListener,fillGrid,gridMetrics} fro
 import {snapshotCall,noSnapshotCall,receiveSnapshot,hoverIndexListener} from "./mui-snapshot.mjs";
 import {checkPressNode,pressStatement} from "./mui-press.mjs";
 import {newPageObject,pageCall,unusedPageCall,initializePager,pageButtonChoice,pageCallbackChoice} from "./mui-pages.mjs";
+import {translateMui} from "./mui-language.mjs";
 
 // NumberFormat.AMOUNT_TEXT uses four significant places including the SI prefix, rounding down.
 function slotAmount(value) {
@@ -185,11 +186,52 @@ export function readMuiScene(classes, request, measure) {
     return candidates[0];
   }
   let budget=250000,location=entry,rootBox,pressReplay;
+  const diagnostics=new Map(),constants=new Map();
+  function warn(item) {
+    const id=item.binding?JSON.stringify([item.binding,item.constant]):JSON.stringify(item);
+    if(!diagnostics.has(id))diagnostics.set(id,item);
+  }
+  // Read only constant expressions, independently of the preview's binding overrides.
+  function sourceConstant(owner,key) {
+    const full=owner+"."+key;
+    if(constants.has(full))return constants.get(full);
+    if(!classes[owner]?.constants?.includes(key))return;
+    constants.set(full,undefined);
+    function resolve(node) {
+      if(!node)return;
+      const [kind,,a,b]=node;
+      if(["STRING_LITERAL","BOOLEAN_LITERAL","INT_LITERAL","LONG_LITERAL"].includes(kind))return a;
+      if(kind==="PARENTHESIZED")return resolve(a);
+      if(kind==="IDENTIFIER"){
+        const type=memberOwner(owner,"fields",a)??importedOwner(owner,a,"fields");
+        if(type)return sourceConstant(type,a);
+      }
+      if(kind==="MEMBER_SELECT" && a[0]==="IDENTIFIER")return sourceConstant(a[2],b);
+      if(kind==="PLUS"){
+        const left=resolve(a),right=resolve(b);
+        if(left!==undefined && right!==undefined && (typeof left==="string" || typeof right==="string")
+          && String(left).length+String(right).length<=65536)return left+right;
+      }
+    }
+    const value=resolve(classes[owner].fields[key]);
+    constants.set(full,value);
+    return value;
+  }
+  function boundField(binding,owner,key) {
+    const value=state.bindings[binding],sourceValue=sourceConstant(owner,key);
+    const constant=owner+"."+key;
+    if(sourceValue!==undefined && value!==sourceValue)
+      warn({code:"binding-conflict",binding,constant,sourceValue,value,location});
+    else if(sourceValue===undefined && typeof value==="string" && /^[A-Z][A-Z_0-9]*$/.test(key)
+      && (!classes[owner] || classes[owner].constants?.includes(key)))
+      warn({code:"binding-unverified",binding,constant,value,location});
+    return value;
+  }
   function field(owner,key) {
     owner=memberOwner(owner,"fields",key)??owner;
     const full=owner+"."+key;
     if(pressReplay?.assignments.has("bindings:"+full))return pressReplay.assignments.get("bindings:"+full).after;
-    if(Object.hasOwn(state.bindings ?? {},full)) return state.bindings[full];
+    if(Object.hasOwn(state.bindings ?? {},full)) return boundField(full,owner,key);
     if(owner==="EnumChatFormatting" && enumCodes.includes(key))return "§"+"0123456789abcdefklmnor"[enumCodes.indexOf(key)];
     if(full==="Integer.MAX_VALUE")return 2147483647;
     if(fields.has(full)) return fields.get(full);
@@ -305,7 +347,10 @@ export function readMuiScene(classes, request, measure) {
         if(a==="super") return ref(classes[owner]?.parent);
         if(Object.hasOwn(classes,owner+"."+a))return ref(owner+"."+a);
         if(memberOwner(owner,"fields",a)) return field(owner,a);
-        if(Object.hasOwn(state.bindings ?? {},a)) return state.bindings[a];
+        if(Object.hasOwn(state.bindings ?? {},a)){
+          const source=importedOwner(owner,a,"fields");
+          return source?boundField(a,source,a):state.bindings[a];
+        }
         const imported=importedOwner(owner,a,"fields");
         if(imported){
           const v=field(imported,a);
@@ -324,7 +369,7 @@ export function readMuiScene(classes, request, measure) {
         if(obj?.ref) {
           if(obj.ref==="GTWidgetThemes")return ref(obj.ref+"."+b);
           const alias=obj.alias+"."+b;
-          return obj.alias && Object.hasOwn(state.bindings??{},alias)?state.bindings[alias]:field(obj.ref,b);
+          return obj.alias && Object.hasOwn(state.bindings??{},alias)?boundField(alias,obj.ref,b):field(obj.ref,b);
         }
         if(obj && Object.hasOwn(obj,b)) return obj[b];
         throw Error("Unknown member "+b);
@@ -570,18 +615,12 @@ export function readMuiScene(classes, request, measure) {
     if(full==="Flow.row" || full==="Flow.column" || full==="Flow.col") return {...widget(name==="col"?"column":name),wRel:1,hRel:1};
     if(full==="ModularPanel.defaultPanel") return {...widget("ModularPanel"),id:a,w:b??176,h:c??166};
     if(full==="IKey.str") return {type:"text",text:printable(a)};
-    if(full==="IKey.lang" || full==="StatCollector.translateToLocal" || full==="StatCollector.translateToLocalFormatted") {
-      if(typeof a!=="string") throw Error("Expected a localization key.");
-      const translated=Object.hasOwn(state.language??{},a)?state.language[a]:a;
-      let next=1;
-      const s=translated.replace(/%%|%(?:(\d+)\$)?([sd])/g,(match,index)=>{
-        if(match==="%%")return "%";
-        const arg=args[index?Number(index):next++];
-        if(arg===undefined)throw Error("Missing translation argument "+a);
-        return printable(arg);
-      });
-      return key==="IKey"?{type:"text",text:s}:s;
+    if(["IKey.lang","I18n.format","StatCollector.translateToLocal","StatCollector.translateToLocalFormatted"].includes(full)) {
+      const origin=location;
+      const translate=()=>translateMui(full,args,state.language,printable,item=>warn({...item,location:origin}));
+      return full==="IKey.lang"?{type:"text",text:translate}:translate();
     }
+    if(obj?.type==="text" && name==="get" && !args.length)return readValue(obj.text);
     if(full==="IKey.dynamic")return {type:"text",text:()=>printable(invoke(a))};
     if(obj?.type==="text" && ["color","scale","shadow","alignment"].includes(name)){
       const styled={...obj,styled:true};
@@ -610,7 +649,13 @@ export function readMuiScene(classes, request, measure) {
       switch(name) {
         case "location":
           if(!args.every(v=>typeof v==="string"))throw Error("Unresolved texture location: "+args.map(v=>v?.ref??v).join(":"));
-          obj.resource=args.length===2?args.join(":"):a;break;
+          // ResourceLocation(String) lowercases the domain. The two-string constructor preserves it.
+          if(args.length===2)obj.resource=(a||"minecraft")+":"+b;
+          else {
+            const i=a.indexOf(":");
+            obj.resource=i<0?a:(i>1?a.slice(0,i).toLowerCase():"minecraft")+a.slice(i);
+          }
+          break;
         case "imageSize":obj.imageSize=args.map(scalar);break;
         case "adaptable":obj.border=args.length===1?Array(4).fill(a):args.length===2?[a,b,a,b]:args;break;
         case "tiled":obj.tiled=true;if(args.length)obj.imageSize=args.map(scalar);break;
@@ -1277,6 +1322,6 @@ export function readMuiScene(classes, request, measure) {
       const missing=widgets.filter(w=>w.controlUnavailable);
       if(missing.length)throw Error("Unresolved visible input callbacks: "+missing.map(w=>w.id+" ("+(w.label??w.type)+")").join(", "));
     }
-    return {width:rootBox[2],height:rootBox[3],ops,widgets,methods:[...methods]};
+    return {width:rootBox[2],height:rootBox[3],ops,widgets,methods:[...methods],diagnostics:[...diagnostics.values()]};
   } catch(e) {throw Error(location+" — "+e.message,{cause:e});}
 }

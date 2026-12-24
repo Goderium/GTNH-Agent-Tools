@@ -469,13 +469,14 @@
         }
         if(request.source==="mui2-measure") return MuiText.measure(request.text,request.maxWidth,request.options,font,opts);
         if(request.source==="mui2-font") return MuiDisplay.pack(font,texts,opts);
-        const canvas=await renderMui(request.scene,request.scale,files,op=>MuiText.draw(op,request.scale,font,opts));
+        const textures=[];
+        const canvas=await renderMui(request.scene,request.scale,files,op=>MuiText.draw(op,request.scale,font,opts),item=>textures.push(item));
         let comparison=null;
         if(files.reference && request.compare!==false) {
           const image=await loadScreenshot(files.reference);
           try {comparison=comparePixels(canvas,cropFrame(image,validatedCrop(request.crop,image)));} finally {image.close();}
         }
-        return {source:"mui2",png:await toPng(canvas),comparison};
+        return {source:"mui2",png:await toPng(canvas),comparison,textures};
       }
       if (request.source==="game-frame") {
         if (!files.reference) throw new Error("原帧模式需要游戏截图。");

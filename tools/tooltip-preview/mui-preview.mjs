@@ -111,9 +111,15 @@ export async function renderMuiSource(request,base,files,options,session,languag
       return metrics.get(key);
     }
     let state={...request.state};
+    const diagnostics=new Map(),textures=new Map();
+    const record=item=>diagnostics.set(JSON.stringify(item),item);
     async function buildState(input,hover=input.hover??null) {
       for(;;) {
-        try {return readMuiScene(classes,{...request,state:{...input,language,hover}},measure);}
+        try {
+          const scene=readMuiScene(classes,{...request,state:{...input,language,hover}},measure);
+          scene.diagnostics.forEach(record);
+          return scene;
+        }
         catch(error) {
           let cause=error;while(cause && !(cause instanceof MeasureText))cause=cause.cause;
           if(!cause || metrics.size>=512)throw error;
@@ -139,7 +145,15 @@ export async function renderMuiSource(request,base,files,options,session,languag
        viewport.width<1||viewport.height<1||viewport.width*viewport.height*scale*scale>16000000)
       throw Error("Invalid MUI2 viewport.");
     if(initialHover!=null && !widgets.some(w=>w.id===initialHover))throw Error("Unknown initial MUI2 hover target "+initialHover);
-    const raster=(scene,compare)=>render({source:"mui2-render",...shared,scene,scale,compare,crop:request.crop});
+    async function raster(scene,compare) {
+      const frame=await render({source:"mui2-render",...shared,scene,scale,compare,crop:request.crop});
+      for(const item of frame.textures) {
+        const archive=item.archiveIndex===null?null:files.resources[item.archiveIndex];
+        textures.set(item.resource,{...item,archive});
+        if(archive===null)record({code:"missing-texture",resource:item.resource,path:item.path});
+      }
+      return frame;
+    }
     const tooltipMetrics=new Map();
     async function tooltipAt(widget,limit) {
       const text=widget.tooltip.join("\n"),key=JSON.stringify([text,limit]);
@@ -226,6 +240,7 @@ export async function renderMuiSource(request,base,files,options,session,languag
         '</script><script>'+runtime.replace(/<\/script/gi,"<\\/script")+'</script>'+boot+'</html>\n'),"utf8");
     }
     return {source:"mui2",entry:spec.method??spec.field,width,height,scale,drawCalls:baseScene.ops.length,
+      diagnostics:[...diagnostics.values()],textures:[...textures.values()],
       methods,widgets,viewport,tooltipBox,comparison,...(adjustable||actions.length?{controlState:controlSnapshot(state),actions:receipts}:{}),
       [ext===".html"?"htmlPath":"pngPath"]:output};
   });

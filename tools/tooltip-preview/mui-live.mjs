@@ -57,14 +57,16 @@ export function mountLive(embedded) {
     return metrics.get(key);
   }
   const build=(snapshot,hover=hovered)=>readMuiScene(program.classes,{...program.request,state:{...snapshot,hover}},measure);
-  const raster=s=>renderMui(s,scale,files,op=>MuiText.draw(op,scale,font,bundle.opts));
+  const raster=(s,onTexture)=>renderMui(s,scale,files,op=>MuiText.draw(op,scale,font,bundle.opts),onTexture);
   async function draw(next,id,point,force=false) {
     let current=next===state && id===hovered && scene && !force?scene:build(next,id);
     let w=current.widgets.find(w=>w.id===id);
     if(id!=null && !w){id=null;current=build(next,null);}
     const view=program.fitPanel?{...viewport,width:current.width,height:current.height}:viewport;
     const panelChanged=current!==scene;
-    const nextPanel=panelChanged?(await raster(current)).toDataURL():panelUrl;
+    const nextPanel=panelChanged?(await raster(current,item=>{
+      if(item.archiveIndex===null)current.diagnostics.push({code:"missing-texture",resource:item.resource,path:item.path});
+    })).toDataURL():panelUrl;
     let tip=null,box=null,tipPng=null;
     if(w?.tooltip.length) {
       const [x,y,width,height]=w.box;
@@ -276,6 +278,6 @@ export function mountLive(embedded) {
   globalThis.GTNHMuiScene=Object.freeze({act:action=>act(action),hover,ready:()=>pending,
     reset:()=>enqueue(async()=>{visibleEdit=null;input.blur();clearInterval(blinkTimer);await draw({...initial},data.initialHover,data.mouse,true);delete stage.dataset.error;}),
     state:()=>structuredClone({hover:hovered,width:scene?.width??data.width,height:scene?.height??data.height,
-      widgets:scene?.widgets??data.widgets,viewport,tooltipBox,...(state?{controlState:controlSnapshot(state)}:{})}),
+      widgets:scene?.widgets??data.widgets,diagnostics:scene?.diagnostics??[],viewport,tooltipBox,...(state?{controlState:controlSnapshot(state)}:{})}),
     panelPng:()=>panelUrl,tooltipPng:()=>tipUrl});
 }

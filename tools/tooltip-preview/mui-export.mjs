@@ -2,7 +2,7 @@ import {readFile} from "node:fs/promises";
 import {gzipSync} from "node:zlib";
 
 export async function adjustableScripts(program, bundle) {
-  const names=["mui-live.mjs","mui-source.mjs","mui-theme.mjs","mui-actions.mjs","mui-number.mjs","mui-slider.mjs","mui-tooltip.mjs","mui-collection.mjs","mui-pages.mjs","mui-snapshot.mjs","mui-press.mjs"];
+  const names=["mui-live.mjs","mui-source.mjs","mui-language.mjs","mui-theme.mjs","mui-actions.mjs","mui-number.mjs","mui-slider.mjs","mui-tooltip.mjs","mui-collection.mjs","mui-pages.mjs","mui-snapshot.mjs","mui-press.mjs"];
   const imports={"gtnh/renderer.js":"data:text/javascript,export%20%7B%7D"};
   for(const name of names) {
     const raw=await readFile(new URL(name,import.meta.url),"utf8");

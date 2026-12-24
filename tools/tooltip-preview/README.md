@@ -46,7 +46,7 @@ JSON 文件相对自身目录解析输入路径。可用 --browser 指定 Chromi
 node .\agent.mjs --batch batch.json --report batch-report.json
 ```
 
-任务按清单顺序运行，可以先导出布局，再由后续配方页读取。整个批次按需启动一个浏览器，每份请求使用独立页面状态。每项可用 `report` 保存原有的完整报告，用 `requireExact: true` 要求该项通过像素对照。批次的标准输出和可选的 `--report` 是同一份 JSON，包含逐项退出码、浏览器启动次数和跳过的任务数。清单或输入路径冲突在执行前报错。运行中遇到错误时保留已有输出，停止后续任务并返回 1。仅像素对照未通过时继续执行，批次返回 2。
+任务按清单顺序运行，可以先导出布局，再由后续配方页读取。整个批次按需启动一个浏览器，每份请求使用独立页面状态。每项可用 `report` 保存完整报告，用 `requireExact: true` 要求该项通过像素对照。标准输出和可选的 `--report` 是同一份 JSON，包含逐项退出码、MUI2 诊断、浏览器启动次数和跳过的任务数。路径冲突在执行前报错。执行异常时停止后续任务并返回 1。MUI2 缺图时保留预览，继续执行后续任务，批次返回 1。仅像素对照未通过时继续执行，批次返回 2。
 
 ### Java 源码
 
@@ -139,6 +139,14 @@ node .\agent.mjs --request examples/mui2-panel.json --out signals.html
 | `size`、`scale`、`timeMs` | 面板沿用源码中的尺寸。单独绘制一段 drawable 时给出 `size.width`、`size.height`，单位为 GUI 逻辑像素。`scale` 为 1 至 4 的整数，`timeMs` 用于固定基于时钟的动画相位。 |
 
 报告中的 `methods` 给出实际访问的方法，`widgets` 给出控件 ID、类型、逻辑坐标、悬停响应和提示文字。用 `files.reference` 指向同状态的客户端截图，用 `crop` 的 `x`、`y`、`width`、`height` 选取物理像素区域。单项调用使用 `--require-exact`，批量清单中使用 `requireExact: true`。检查 `comparison.checkedPixels`、`differentPixels` 和 `exact`。
+
+验收前检查单项报告的 `diagnostics` 和 `textures`。可调 HTML 的 `GTNHMuiScene.state().diagnostics` 可查看当前页面的诊断。
+
+- 把常量声明和间接引用的类一并加入 `java.sources`。用到的手填绑定与可解析的 `static final` 字面量、常量引用或字符串拼接冲突时，`binding-conflict` 列出源码值和覆盖值，预览仍按手填值生成。无法核验的大写字符串常量标为 `binding-unverified`。做源码验收时移除这些覆盖再跑一次。
+- `textures` 按实际绘制列出请求资源、域、完整路径、命中的资源包和包内路径。同路径由最后一个匹配的包提供。不会跨域查找。缺图显示紫黑方格，`matchedPath` 和 `archive` 为 `null`，报告含 `missing-texture`，退出码为 1。未访问的交互分支需另用 `actions` 覆盖。
+- `StatCollector.translateToLocal` 原样取译文。`IKey.lang`、`I18n.format` 和 `translateToLocalFormatted` 走格式化路径。Minecraft 1.7.10 加载语言时会把常见的 `%d` 和 `%f` 转为 `%s`。支持 `%%`、顺序和位置参数、参数数组及供应器。裸百分号引发的 `Format error` 会在图中显示，报告的 `format-error` 含键、调用点与模板。未实现的转换如 `%02x` 保留模板并标为 `format-unsupported`。这些诊断与绑定提示均不改变退出码。
+
+从工具目录运行 `node --test tests/mui-diagnostics.test.mjs` 做离线回归。测试用 JDK 的 `java`、`jar` 及浏览器，在临时目录生成合成面板、语言文件和两个同路径资源包，结束后清理。
 
 面板默认按自身大小导出。要按游戏内屏幕位置测试悬停，可传 `"viewport": {"width": 520, "height": 360, "x": 359, "y": 78}`，其中 `x`、`y` 是面板左上角在屏幕上的逻辑坐标。把报告中的控件 ID 填入 `state.hover`，用 `state.mouse` 的 `x`、`y` 指定鼠标屏幕逻辑坐标，省略时取控件中心。PNG 会画出该状态，周围游戏世界透明。默认 `tooltipRenderer` 为整合包使用的 `chromatic`，关闭 Chromatic 的 MUI2 集成时可选 `mui2` 的原生鼠标邻近布局。
 

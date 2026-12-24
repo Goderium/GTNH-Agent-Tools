@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
+import javax.lang.model.element.Modifier;
 import javax.tools.Diagnostic;
 import javax.tools.DiagnosticCollector;
 import javax.tools.JavaFileObject;
@@ -115,6 +116,7 @@ class MuiSource {
 
     Object describe(ClassTree type) {
         var fields = new LinkedHashMap<String,Object>();
+        var constants = new ArrayList<String>();
         var imports = new LinkedHashMap<String,String>();
         var wildcards = new ArrayList<String>();
         for (ImportTree imp : unit.getImports()) if (imp.isStatic() && imp.getQualifiedIdentifier() instanceof MemberSelectTree name) {
@@ -125,7 +127,12 @@ class MuiSource {
         }
         var methods = new LinkedHashMap<String,Object>();
         for (Tree member : type.getMembers()) {
-            if (member instanceof VariableTree f) fields.put(f.getName().toString(), node(f.getInitializer()));
+            if (member instanceof VariableTree f) {
+                fields.put(f.getName().toString(), node(f.getInitializer()));
+                var flags = f.getModifiers().getFlags();
+                if (type.getKind() == Tree.Kind.INTERFACE || flags.contains(Modifier.STATIC) && flags.contains(Modifier.FINAL))
+                    constants.add(f.getName().toString());
+            }
             if (member instanceof MethodTree m && m.getBody()!=null) {
                 String key = m.getName()+"/"+m.getParameters().size();
                 Object body = List.of(m.getParameters().stream().map(p->p.getName().toString()).toList(), node(m.getBody()),
@@ -134,7 +141,7 @@ class MuiSource {
             }
         }
         String parent = type.getExtendsClause()==null ? "" : type.getExtendsClause().toString().replaceFirst("<.*", "");
-        return Map.of("fields",fields,"methods",methods,"imports",imports,"wildcards",wildcards,"parent",parent);
+        return Map.of("fields",fields,"constants",constants,"methods",methods,"imports",imports,"wildcards",wildcards,"parent",parent);
     }
     void collect(ClassTree type, String name, Map<String,Object> classes) {
         if (classes.put(name,describe(type))!=null) throw new IllegalArgumentException("Ambiguous source class: "+name);

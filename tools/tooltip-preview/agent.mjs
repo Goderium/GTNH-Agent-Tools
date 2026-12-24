@@ -414,7 +414,8 @@ async function withWorkbench(options,work) {
 async function runJob(options,session) {
   const result=await run(options,session);
   if(options.report) await writeFile(options.report,serialize(result),"utf8");
-  return {result,exitCode:options.exact && !result.comparison?.exact ? 2 : 0};
+  const missing=result.source==="mui2" && result.diagnostics.some(item=>item.code==="missing-texture");
+  return {result,exitCode:missing?1:options.exact && !result.comparison?.exact ? 2 : 0};
 }
 
 // Check the whole manifest before writing. A previous output can feed a later request.
@@ -484,8 +485,9 @@ async function runBatch(options,session) {
     const {request,out,report}=job;
     try {
       const executed=await runJob(job,session);
-      completed.push({request,out,report,exitCode:executed.exitCode,quantityLabels:executed.result.quantityLabels});
-      if(executed.exitCode!==0) exitCode=executed.exitCode;
+      const {quantityLabels,diagnostics}=executed.result;
+      completed.push({request,out,report,exitCode:executed.exitCode,quantityLabels,diagnostics});
+      if(executed.exitCode!==0 && exitCode!==1)exitCode=executed.exitCode;
     } catch(error) {
       completed.push({request,out,report,exitCode:1,error:error.message});
       exitCode=1;

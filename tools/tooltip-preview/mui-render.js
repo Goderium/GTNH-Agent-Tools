@@ -1,6 +1,6 @@
 "use strict";
 // Draw in GUI units. Rasterization takes place at the physical resolution (including texture sampling).
-globalThis.renderMui = async function(scene,scale,files,drawText) {
+globalThis.renderMui = async function(scene,scale,files,drawText,onTexture) {
   const canvas=document.createElement("canvas");
   if(!Number.isInteger(scale)||scale<1||scale>4||scene.width*scene.height*scale*scale>16000000) throw Error("Invalid MUI2 render size.");
   canvas.width=scene.width*scale;canvas.height=scene.height*scale;
@@ -162,14 +162,22 @@ globalThis.renderMui = async function(scene,scale,files,drawText) {
     const archives=await Promise.all((files.resources??[]).map(f=>TooltipAssets.archive(f)));
     async function image(name) {
       if(images.has(name))return images.get(name);
-      const [mod,asset]=name.includes(":")?name.split(":"):["minecraft",name];
-      if(!/^[a-z0-9_-]+$/.test(mod)||!/^[a-zA-Z0-9_./-]+$/.test(asset)||asset.includes(".."))throw Error("Invalid resource location "+name);
+      const colon=name.indexOf(":"),mod=colon<0?"minecraft":name.slice(0,colon),asset=name.slice(colon+1);
+      if(!/^[a-zA-Z0-9_.-]+$/.test(mod)||mod==="."||mod===".."||!/^[a-zA-Z0-9_./-]+$/.test(asset)||asset.includes(".."))throw Error("Invalid resource location "+name);
       const path="assets/"+mod+"/"+(asset.startsWith("textures/")?asset:"textures/"+asset)+(asset.endsWith(".png")?"":".png");
-      let bytes;
-      for(let i=archives.length-1;i>=0&&!bytes;i--)bytes=await archives[i].get(path);
-      if(!bytes)throw Error("Missing MUI2 texture "+path);
-      const bitmap=await createImageBitmap(new Blob([bytes],{type:"image/png"}),{premultiplyAlpha:"none",colorSpaceConversion:"none"});
-      try {const tex=upload(bitmap);images.set(name,tex);return tex;} finally {bitmap.close();}
+      const index=archives.findLastIndex(zip=>zip.has(path));
+      onTexture?.({resource:name,domain:mod,path,archiveIndex:index<0?null:index,matchedPath:index<0?null:path});
+      let bitmap;
+      if(index<0) {
+        // TextureUtil.missingTextureData in 1.7.10. Never substitute a different domain.
+        bitmap=document.createElement("canvas");bitmap.width=bitmap.height=16;
+        const ctx=bitmap.getContext("2d");
+        ctx.fillRect(0,0,16,16);ctx.fillStyle="#f800f8";ctx.fillRect(0,0,8,8);ctx.fillRect(8,8,8,8);
+      } else {
+        const bytes=await archives[index].get(path);
+        bitmap=await createImageBitmap(new Blob([bytes],{type:"image/png"}),{premultiplyAlpha:"none",colorSpaceConversion:"none"});
+      }
+      try {const tex=upload(bitmap);images.set(name,tex);return tex;} finally {bitmap.close?.();}
     }
     for(const op of scene.ops) {
       const [x,y,w,h]=op.box;
