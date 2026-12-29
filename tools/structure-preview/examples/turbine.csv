@@ -1,0 +1,15 @@
+tier,x,y,z,material,rotating
+1,-1,0,0,housing,0
+1,0,0,0,housing,0
+1,1,0,0,housing,0
+1,0,0,-1,controller,0
+1,0,1,0,shaft,0
+1,0,2,0,shaft,0
+1,0,3,0,shaft,0
+1,0,4,0,shaft,0
+1,0,1,-1,glass,0
+1,0,2,-1,frame,0
+2,-2,2,0,blade,1
+2,2,2,0,blade,1
+3,0,4,-2,blade,1
+3,0,4,2,blade,1

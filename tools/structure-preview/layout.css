@@ -1,0 +1,91 @@
+#nh-preview {container:nh-root / inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(var(--font-size-base)*.65);min-width:0}
+#nh-preview [hidden] {display:none!important}
+#nh-preview .line {display:flex;align-items:center;flex-wrap:wrap;gap:calc(var(--font-size-base)*.5)}
+/* Leave the host's top-right menu and fullscreen control unobstructed. */
+#nh-preview > header.line {box-sizing:border-box;min-block-size:64px;padding-inline-end:120px}
+#nh-preview > header.line > .line {min-width:0}
+#nh-preview #nh-import-options {display:grid;gap:10px;min-width:0;padding-block:8px}
+#nh-preview #nh-import-options .line {min-width:0;max-width:100%}
+#nh-preview #nh-import-options label {max-width:100%;flex-wrap:wrap}
+#nh-preview #nh-import-options select {min-width:0;max-width:100%}
+#nh-preview #nh-array {max-width:min(100%,23em)}
+#nh-preview #nh-offset {width:10em;max-width:100%}
+#nh-preview #nh-source {resize:vertical;box-sizing:border-box;min-width:0;width:100%;max-width:100%}
+#nh-preview #nh-selected-source,#nh-preview #nh-import-progress,#nh-preview #nh-error {overflow-wrap:anywhere;min-width:0}
+#nh-preview.drag-file .stage {outline:2px dashed var(--blue);outline-offset:-4px}
+#nh-preview .push {flex:1}
+#nh-preview .workspace {display:flex;align-items:start;gap:var(--font-size-base);min-width:0}
+#nh-preview .viewport {flex:1;min-width:0;display:grid;gap:calc(var(--font-size-base)*.55)}
+#nh-preview .stage {position:relative;min-width:0;aspect-ratio:1.22;max-height:680px;width:100%}
+#nh-preview #nh-canvas {position:absolute;width:100%;height:100%;inset:0;display:block;cursor:grab;touch-action:none}
+#nh-preview #nh-canvas:active {cursor:grabbing}
+#nh-preview #nh-compass {position:absolute;pointer-events:none;bottom:6px;left:6px;width:76px;height:76px}
+#nh-preview #nh-busy {position:absolute;inset:45% 0 auto;text-align:center;pointer-events:none}
+#nh-preview aside {flex:0 0 248px;min-width:0}
+#nh-preview .section {margin-top:var(--font-size-base)}
+#nh-preview .options {display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--font-size-base)*.7)}
+#nh-preview #nh-parts,#nh-preview #nh-motion,#nh-preview #nh-materials {display:grid;gap:calc(var(--font-size-base)*.5)}
+#nh-preview #nh-parts,#nh-preview #nh-materials {margin-top:calc(var(--font-size-base)*.6)}
+#nh-preview #nh-exposure-row {width:166px;max-width:100%;flex-wrap:nowrap}
+#nh-preview #nh-exposure-row label {white-space:nowrap}
+#nh-preview #nh-exposure-value {display:inline-block;min-width:4ch;text-align:end}
+#nh-preview #nh-exposure {flex:1;min-width:0}
+#nh-preview #nh-clock {flex:1;min-width:70px}
+#nh-preview #nh-cut {width:100%;margin-top:calc(var(--font-size-base)*.5)}
+#nh-preview #nh-zoom {text-align:center;min-width:4em}
+#nh-preview summary {cursor:pointer}
+#nh-preview .line>span,#nh-preview .line>label,#nh-preview #nh-stats {overflow-wrap:anywhere}
+#nh-preview #nh-stats,#nh-preview #nh-frame-stats,#nh-preview #nh-trial-stats {white-space:pre-line;overflow-wrap:anywhere}
+#nh-preview #nh-trial-stats {margin-top:.6em}
+#nh-preview #nh-render-info .line {margin-block:8px}
+#nh-preview #nh-renderer {min-width:0;max-width:100%}
+@container(max-width:760px) {
+  #nh-preview .workspace {display:block}
+  #nh-preview aside {margin-top:var(--font-size-base)}
+  #nh-preview .stage {aspect-ratio:1.12}
+  #nh-preview #nh-parts {grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+}
+@container(max-width:470px) {
+  #nh-preview .stage {aspect-ratio:.9}
+  #nh-preview .readout .push {display:none}
+  #nh-preview #nh-compass {width:57px;height:57px}
+}
+
+#nh-preview .views {display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:0;align-items:stretch}
+#nh-preview .frame {position:absolute;top:50%;left:50%;width:100%;height:100%;transform:translate(-50%,-50%)}
+#nh-preview .frame>canvas {max-width:100%;max-height:100%}
+#nh-preview .viewport {container:nh-view / inline-size}
+#nh-preview .views.slicing {grid-template-columns:minmax(0,1fr) minmax(345px, 48%)}
+#nh-preview .views.slicing .stage {aspect-ratio:auto;min-height:320px;max-height:none}
+#nh-preview #nh-machine,#nh-preview #nh-baseline {min-width:0;max-width:min(100%,26em);text-overflow:ellipsis}
+#nh-preview #nh-camera,#nh-preview #nh-style,#nh-preview #nh-follow {min-width:0;max-width:min(100%,12em)}
+#nh-preview #nh-mechanical {max-width:7em}
+#nh-preview #nh-old-label {display:block;position:absolute;left:10px;top:10px;pointer-events:none;
+  background:var(--background);color:var(--blue);padding:5px 10px;border-radius:6px;max-width:90%;overflow-wrap:anywhere}
+#nh-preview #nh-diff-info {flex:1 1 370px;min-width:0}
+#nh-preview #nh-diff-scope,#nh-preview #nh-check-note {opacity:.8}
+#nh-preview #nh-diff-counts>span::before {content:"";display:inline-block;width:.7em;height:.7em;background:var(--change);border-radius:2px;margin-right:4px}
+#nh-preview #nh-hold {touch-action:none;user-select:none;-webkit-user-select:none}
+#nh-preview #nh-notice {padding:6px 12px;color:var(--foreground);overflow-wrap:anywhere;background:color-mix(in srgb,var(--blue) 8%,transparent)}
+#nh-preview #nh-inspect .line,#nh-preview #nh-check-note,#nh-preview .gap-result {margin-top:.65em}
+#nh-preview #nh-check-result {line-height:1.85;overflow-wrap:anywhere}
+#nh-preview #nh-check-mat {min-width:0;flex:1;max-width:100%}
+#nh-preview #nh-check-result button {max-width:100%;overflow-wrap:anywhere}
+#nh-preview .gap-result[data-status=collision] b {color:var(--red)}
+#nh-preview .gap-result[data-status=clear] b {color:var(--green)}
+#nh-preview .gap-result[data-status=review] b {color:var(--orange)}
+#nh-preview .check-list button {display:block}
+@container nh-view (max-width:720px) {
+  #nh-preview .views.slicing {grid-template-columns:minmax(0,1fr)}
+  #nh-preview .views.slicing .stage {height:auto;min-height:0;aspect-ratio:1.48;max-height:420px}
+}
+@container nh-root (max-width:1000px) {
+  #nh-preview .workspace:has(.slicing) {display:block}
+  #nh-preview .workspace:has(.slicing) aside {max-height:none;border-left:0}
+  #nh-preview .workspace:has(.slicing) #nh-parts {grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+}
+
+#nh-preview #nh-grip {position:absolute;left:0;top:0;touch-action:none;user-select:none;white-space:nowrap}
+#nh-preview #nh-pin {position:absolute;pointer-events:none;width:10px;height:10px;left:0;top:0;
+  border-radius:50%;background:var(--background);box-shadow:0 0 0 2px var(--blue),0 0 0 4px var(--background)}
+#nh-preview .frame {overflow:hidden}

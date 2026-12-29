@@ -1,0 +1,8 @@
+{
+  "name":"转臂净空演示",
+  "parts":[{"id":"base","name":"支座"},{"id":"arm","name":"转臂","rotor":true}],
+  "materials":{"steel":{"name":"钢","color":"#788ba1"},"copper":{"name":"铜","color":"#e09b50"}},
+  "controller":[0,0,3],
+  "animation":{"pivot":[0,0,0],"period":4,"cycle":4,"durations":[1,4]},
+  "boxes":[[0,0,3,1,1,1,"steel",0,1],[3,0,0,1,1,1,"copper",1,1]]
+}

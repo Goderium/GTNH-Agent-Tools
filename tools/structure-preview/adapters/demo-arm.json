@@ -1,0 +1,6 @@
+{
+  "partIds":{"底座":"base","指针":"needle"},
+  "motions":{"指针":"dial"},
+  "groups":[{"id":"dial","name":"转轴","degreesPerSecond":60}],
+  "surfaces":[{"keys":["window"],"surface":"glass","opacity":0.4}]
+}

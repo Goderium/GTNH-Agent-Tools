@@ -1,0 +1,221 @@
+<div id="nh-preview">
+  <style>/* STYLE */</style>
+  <header class="line">
+    <!-- offline --><div class="brand"><b>GTNH</b> 结构预览</div><!-- end -->
+    <select class="form-select" id="nh-machine" aria-label="结构"></select>
+    <div id="nh-tiers" class="line"></div>
+    <div class="line">
+      <button class="btn" id="nh-slice" aria-pressed="false">单层截面</button>
+      <button class="btn" id="nh-toggle" aria-pressed="true">部件</button>
+    </div>
+    <input type="file" id="nh-file" accept=".litematic,.schematic,.schem,.java,.txt,.bin,.gz,.zip,.nbt,.json,application/json" multiple hidden>
+    <div class="line">
+      <button type="button" class="btn btn-primary" id="nh-import" data-tooltip="投影、GT 结构、工程或视图。也可拖入文件。">导入文件</button>
+      <button type="button" class="btn" id="nh-paste" aria-expanded="false" aria-controls="nh-import-options">粘贴与设置</button>
+    </div>
+    <!-- offline -->
+    <button class="btn" id="nh-save-view">保存视图</button>
+    <button class="btn" id="nh-save-project">保存工程</button>
+    <details id="nh-more">
+    <summary>更多导出</summary>
+    <div class="line">
+    <button class="btn" id="nh-share">分享单页 HTML</button>
+    <button class="btn" id="nh-save-structure">结构 JSON</button>
+    <button class="btn" id="nh-png">保存 PNG</button>
+    <span class="line" id="nh-gif-tools">
+      <select class="form-select" id="nh-duration" aria-label="GIF 时长"></select>
+      <button class="btn" id="nh-gif">导出 GIF</button>
+    </span>
+    </div>
+    </details>
+    <span id="nh-export-note" role="status"></span>
+    <!-- end -->
+  </header>
+  <section id="nh-import-options" aria-label="结构导入设置" hidden>
+    <div class="line text-small">
+      <label class="form-label" for="nh-source">粘贴 StructureLib 数组或结构 JSON</label>
+      <span>也可拖入 .litematic、.schematic、.schem、Java 或 STAR / STRG</span>
+    </div>
+    <textarea class="form-control" id="nh-source" rows="4" placeholder='new String[][] {{"AAA","A~A","AAA"}}' spellcheck="false"></textarea>
+    <div class="line">
+      <label class="line" id="nh-array-wrap" hidden>结构片 <select class="form-select" id="nh-array"></select></label>
+      <label class="line">数组次序 <select class="form-select" id="nh-order">
+        <option value="">自动</option><option value="bc">BC · transpose</option><option value="cb">CB · 直接使用</option>
+      </select></label>
+      <label class="line">正面朝向 <select class="form-select" id="nh-front">
+        <option value="north">北 −Z</option><option value="south">南 +Z</option>
+        <option value="west">西 −X</option><option value="east">东 +X</option>
+      </select></label>
+      <label class="line">主机偏移 <input class="form-control" id="nh-offset" placeholder="A B C · 自动"></label>
+      <label class="line">AddBlocks <select class="form-select" id="nh-nibbles">
+        <option value="auto">自动</option><option value="low">低位 · WorldEdit</option><option value="high">高位 · Schematica</option>
+      </select></label>
+    </div>
+    <div class="line">
+      <button class="btn btn-primary" id="nh-read-source" type="button">导入粘贴内容</button>
+      <button class="btn" id="nh-reread" type="button" hidden>按设置重新读取</button>
+      <span class="text-small" id="nh-selected-source"></span>
+    </div>
+  </section>
+  <div id="nh-import-status" class="line text-small" hidden>
+    <span role="status" id="nh-import-progress"></span>
+    <button class="btn btn-ghost" id="nh-import-cancel" type="button">取消导入</button>
+  </div>
+  <div id="nh-error" role="alert" class="text-destructive" hidden></div>
+  <div id="nh-notice" class="text-small" role="status" hidden></div>
+  <div class="workspace">
+    <div class="viewport">
+      <div class="line toolbar">
+        <select class="form-select" id="nh-camera" aria-label="取景"></select>
+        <select class="form-select" id="nh-follow" aria-label="镜头跟随" hidden></select>
+        <button class="btn" id="nh-fit">复位</button>
+        <select class="form-select" id="nh-style" aria-label="材质显示"></select>
+        <select class="form-select" id="nh-light-mode" aria-label="光照模式" hidden>
+          <option value="daylight">日光</option><option value="studio">展示光</option>
+        </select>
+        <div id="nh-exposure-row" class="line text-small" hidden>
+          <label for="nh-exposure">亮度 <output id="nh-exposure-value" class="tabular-nums" for="nh-exposure">100%</output></label>
+          <input type="range" class="form-range" id="nh-exposure" min="50" max="130" step="1" value="100">
+        </div>
+        <button class="btn" id="nh-lighting" type="button" aria-label="光照与特效" aria-pressed="true">光效开</button>
+        <button class="btn btn-ghost" id="nh-aspect" hidden></button>
+        <div class="line">
+          <button class="btn btn-ghost" id="nh-minus" aria-label="缩小">−</button>
+          <output id="nh-zoom" class="text-small tabular-nums"></output>
+          <button class="btn btn-ghost" id="nh-plus" aria-label="放大">＋</button>
+        </div>
+      </div>
+      <div class="line text-small" id="nh-comparison" hidden>
+        <label for="nh-baseline">对照</label>
+        <select id="nh-baseline" class="form-select"></select><span id="nh-compare-status" role="status"></span>
+        <button class="btn btn-ghost" id="nh-add-old">载入旧稿</button>
+        <label class="form-check"><input class="form-check-input" type="checkbox" id="nh-lock">切版锁定视图</label>
+        <div class="line" id="nh-diff-info" hidden>
+          <button class="btn" id="nh-hold" aria-pressed="false">按住回看</button>
+          <label class="form-check"><input class="form-check-input" type="checkbox" id="nh-changes" checked>标出差异</label>
+          <span id="nh-diff-counts" class="line"></span>
+          <span id="nh-diff-scope"></span>
+          <div id="nh-diff-step" class="line" hidden>
+            <button class="btn" id="nh-diff-prev" aria-label="上一处差异">‹</button>
+            <span id="nh-diff-cell"></span>
+            <button class="btn" id="nh-diff-next" aria-label="下一处差异">›</button>
+            <span id="nh-diff-material"></span>
+          </div>
+        </div>
+      </div>
+      <div class="views">
+      <div class="stage">
+        <div class="frame">
+        <canvas id="nh-canvas" role="img" aria-label="可旋转的多方块结构，可点选格位"></canvas>
+        <canvas id="nh-compass" width="152" height="152" aria-label="坐标轴方向"></canvas>
+        <span id="nh-pin" aria-hidden="true" hidden></span>
+        <button id="nh-grip" class="btn" aria-label="拖动定位切面，也可用方向键翻层" hidden></button>
+        </div>
+        <span id="nh-old-label" hidden></span>
+        <span id="nh-busy" role="status">正在准备结构…</span>
+      </div>
+      <section id="nh-section" aria-label="单层正投影" hidden></section>
+      </div>
+      <div class="line readout text-small tabular-nums">
+        <span id="nh-size"></span><span id="nh-count"></span>
+        <button id="nh-trial" class="btn btn-ghost" hidden data-tooltip="按当前拖动设置试转一圈，完成后回到原机位">试转测速</button>
+        <span id="nh-rate" role="status" hidden></span>
+        <span class="push"></span>
+        <span id="nh-hit" aria-live="polite"></span>
+      </div>
+      <section id="nh-motion">
+        <div class="line">
+          <div id="nh-modes" class="line"></div>
+          <button class="btn btn-ghost" id="nh-assembled" aria-pressed="false">装配原位</button>
+          <span class="push"></span><span id="nh-status" class="text-small tabular-nums"></span>
+        </div>
+        <div class="line">
+          <button class="btn" id="nh-play">暂停</button>
+          <label class="text-small" for="nh-mechanical">机械秒</label>
+          <input id="nh-mechanical" class="form-control" type="number" min="0" max="10000000000" step=".05">
+          <label class="text-small" for="nh-clock">明灭</label>
+          <input id="nh-clock" class="form-range" type="range" min="0" step=".01">
+          <output id="nh-time" class="tabular-nums text-small"></output>
+        </div>
+      </section>
+    </div>
+    <aside>
+      <div class="line"><h3>结构部件</h3><span class="push"></span><button class="btn btn-ghost" id="nh-all">全部显示</button></div>
+      <div id="nh-parts"></div>
+      <div class="section">
+        <div class="line">
+          <label for="nh-axis">半空间剖切</label>
+          <select id="nh-axis" class="form-select"><option value="-1">关闭</option><option value="0">X 轴</option><option value="1">Y 轴</option><option value="2">Z 轴</option></select>
+          <output class="text-small tabular-nums" id="nh-level"></output>
+        </div>
+        <input id="nh-cut" class="form-range" aria-label="保留至这一层" type="range" step="1" hidden>
+      </div>
+      <div class="section options">
+        <label class="form-check"><input class="form-check-input" type="checkbox" id="nh-ground">地面网格</label>
+        <label class="form-check"><input class="form-check-input" type="checkbox" id="nh-glow">光晕</label>
+        <label class="form-check"><input class="form-check-input" type="checkbox" id="nh-player">玩家参照</label>
+        <label class="form-check"><input class="form-check-input" type="checkbox" id="nh-effects">脉冲光效</label>
+        <label class="form-check"><input class="form-check-input" type="checkbox" id="nh-air">所需空气</label>
+        <label class="form-check"><input class="form-check-input" type="checkbox" id="nh-boost">拖动加速</label>
+        <label class="form-check"><input class="form-check-input" type="checkbox" id="nh-through">穿透选格</label>
+      </div>
+      <details class="section" id="nh-inspect"><summary>几何检查</summary>
+        <div class="line">
+          <button class="btn" id="nh-check-motion">旋转净空</button>
+          <button class="btn btn-ghost" id="nh-check-cancel" hidden>取消</button>
+        </div>
+        <div class="line">
+          <select id="nh-check-mat" class="form-select" aria-label="检查材料"></select>
+          <button class="btn" id="nh-check-material">连通与裸露</button>
+        </div>
+        <div id="nh-check-note" class="text-small" role="status"></div>
+        <div id="nh-check-result" class="text-small"></div>
+      </details>
+      <details class="section"><summary>用料与配色</summary>
+        <div class="line"><span id="nh-coverage" class="text-small"></span>
+          <button id="nh-revert" class="btn btn-ghost" hidden>重置配色</button>
+        </div>
+        <div id="nh-materials" class="text-small"></div>
+      </details>
+      <!-- offline -->
+      <details class="section" id="nh-finish"><summary>材质表面</summary>
+        <div class="line">
+          <select id="nh-finish-mat" class="form-select" aria-label="调整材料"></select>
+          <select id="nh-surface" class="form-select" aria-label="表面类型">
+            <option value="solid">实心</option><option value="glass">玻璃</option><option value="frame">框架</option>
+          </select>
+        </div>
+        <div class="line text-small">
+          <label for="nh-opacity">不透明度</label><output id="nh-opacity-note"></output>
+          <input type="range" id="nh-opacity" min="0" max="100" step="1">
+          <button class="btn" id="nh-apply-surface">应用到工程</button>
+        </div>
+      </details>
+      <!-- end -->
+      <details class="section" id="nh-render-info"><summary>绘制统计</summary>
+        <div class="line">
+          <label class="text-small" for="nh-renderer">绘制方式</label>
+          <select class="form-select" id="nh-renderer">
+            <option value="auto">自动</option>
+            <option value="mesh">合并面</option>
+            <option value="grid">体素投射</option>
+          </select>
+        </div>
+        <div id="nh-stats" class="text-small tabular-nums"></div>
+        <div id="nh-frame-stats" class="text-small tabular-nums"></div>
+        <div id="nh-trial-stats" class="text-small tabular-nums" hidden></div>
+      </details>
+    </aside>
+  </div>
+  <!-- offline --><footer>拖入投影、GT 结构或 JSON　·　拖动旋转　·　右键平移　·　滚轮缩放　·　点选查格　·　Alt 穿透护面　·　双击聚焦</footer><!-- end -->
+  <script type="application/json" id="nh-adapters"><!-- ADAPTERS --></script>
+  <script type="application/octet-stream" id="nh-architecture"><!-- ARCHITECTURE --></script>
+  <script type="application/json" id="nh-tiles"><!-- TILES --></script>
+  <script type="application/json" id="nh-data"><!-- DATA --></script>
+  <script>
+  (()=>{
+  "use strict";
+  /* CODE */
+  })();
+  </script>
+</div>

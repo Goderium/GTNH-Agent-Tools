@@ -1,0 +1,12 @@
+{
+  "name":"合成仪表",
+  "machine":{"id":"demo-arm"},
+  "parts":[{"name":"底座"},{"name":"指针","rotor":true}],
+  "materials":{
+    "frame":{"name":"底板","color":"#516277"},
+    "window":{"name":"观察窗","color":"#82c7e0"},
+    "marker":{"name":"指示灯","color":"#d18543","signal":"pulse"}
+  },
+  "animation":{"pivot":[0,1,0],"period":6,"cycle":2,"effect":"pulse","owner":1},
+  "boxes":[[-3,0,-3,7,1,7,"frame",0,1],[-3,2,-3,7,1,7,"window",0,1],[0,1,0,3,1,1,"marker",1,1]]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "双转子测试台",
+  "tiers": ["支座", "下转子", "双转子"],
+  "front": "north",
+  "origin": [0, 0, 0],
+  "controller": [0, 0, -1],
+  "anchors": {"window": [0, 1, -1], "upper": [0, 4, 0]},
+  "parts": [
+    {"id": "body", "name": "支座与主轴"},
+    {"id": "guard", "name": "观察窗"},
+    {"id": "lower", "name": "下转子", "motion": "slow"},
+    {"id": "upper", "name": "上转子", "motion": "fast"}
+  ],
+  "materials": {
+    "housing": {"name": "底座", "color": "#60717e"},
+    "controller": {"name": "主机", "color": "#dfa457"},
+    "shaft": {"name": "主轴", "color": "#efd7be"},
+    "glass": {"name": "玻璃", "color": "#81ceeb", "surface": "glass", "opacity": 0.28},
+    "frame": {"name": "框架", "color": "#578ac5", "surface": "frame", "opacity": 0.9},
+    "blade": {"name": "叶片", "color": "#36ba95"}
+  },
+  "views": [
+    {"name": "整机", "target": [0, 2, 0], "span": 7, "yaw": 0.66, "pitch": 0.28},
+    {"name": "观察窗", "target": [0, 1.5, -1], "span": 3, "yaw": 0, "pitch": 0}
+  ],
+  "animation": {
+    "pivot": [0, 0, 0],
+    "period": 12,
+    "groups": [
+      {"id": "slow", "name": "低速轴", "pivot": [0, 2, 0], "degreesPerSecond": 30, "offsetDeg": 0},
+      {"id": "fast", "name": "高速轴", "pivot": [0, 4, 0], "degreesPerSecond": -60, "offsetDeg": 0}
+    ]
+  },
+  "rules": [
+    {"rotating": 1, "tier": 2, "part": "lower"},
+    {"rotating": 1, "tier": 3, "part": "upper"},
+    {"material": "glass", "part": "guard"},
+    {"material": "frame", "part": "guard"},
+    {"rotating": 0, "part": "body"}
+  ]
+}

@@ -1,0 +1,72 @@
+#nh-preview .nh-section {
+  --ns-fg:var(--foreground,currentColor);
+  --ns-muted:color-mix(in srgb,var(--ns-fg) 71%,transparent);
+  --ns-rule:color-mix(in srgb,var(--ns-fg) 14%,transparent);
+  --ns-accent:var(--blue,#47b6d6);
+  container:nh-section / inline-size;
+  display:flex;flex-direction:column;min-width:0;
+  border:1px solid var(--ns-rule);background:var(--panel,var(--background,transparent));
+  font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums;
+}
+#nh-preview .nh-section * {box-sizing:border-box}
+#nh-preview .nh-section .ns-row,#nh-preview .nh-section .ns-tags {
+  display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:5px 10px;
+}
+#nh-preview .nh-section .ns-header {padding:10px 12px}
+#nh-preview .nh-section [role=group] {display:flex;gap:2px}
+#nh-preview .nh-section button,#nh-preview .nh-section input[type=number] {
+  min-width:0;font:inherit;color:inherit;line-height:1.4;min-height:32px;
+  background:transparent;border:1px solid var(--ns-rule);border-radius:6px;padding:4px 9px;
+}
+#nh-preview .nh-section button {white-space:nowrap;cursor:pointer}
+#nh-preview .nh-section button:disabled {opacity:.4;cursor:default}
+#nh-preview .nh-section button:enabled:hover {border-color:var(--ns-accent)}
+#nh-preview .nh-section button[aria-pressed=true] {
+  background:color-mix(in srgb,var(--ns-accent) 14%,transparent);
+  color:var(--ns-accent);border-color:color-mix(in srgb,var(--ns-accent) 46%,transparent);
+}
+#nh-preview .nh-section .ns-chart {
+  position:relative;flex:1 0 clamp(220px,78cqw,525px);
+  background:var(--background,transparent);border-block:1px solid var(--ns-rule);
+}
+#nh-preview .nh-section canvas {
+  display:block;position:absolute;inset:0;width:100%;height:100%;
+  color:var(--ns-muted);cursor:crosshair;touch-action:manipulation;outline-offset:-3px;
+}
+#nh-preview .nh-section canvas.ns-panning {cursor:grabbing}
+#nh-preview .nh-section .ns-hint,#nh-preview .nh-section .ns-summary {
+  color:var(--ns-muted);font-size:12px;padding:8px 12px;
+}
+#nh-preview .nh-section .ns-hint span:first-child {font-weight:600;color:var(--ns-accent)}
+#nh-preview .nh-section .ns-nav {
+  display:grid;grid-template-columns:auto 32px minmax(24px,1fr) 32px;
+  align-items:center;gap:8px;padding:0 12px 10px;
+}
+#nh-preview .nh-section .ns-nav button {padding:0;font-size:16px}
+#nh-preview .nh-section .ns-nav label {display:flex;align-items:center;gap:7px}
+#nh-preview .nh-section input[type=number] {width:5.4em;text-align:center;padding:3px 1px}
+#nh-preview .nh-section input[type=range] {width:100%;min-width:0;margin:0;cursor:ew-resize;accent-color:var(--ns-accent)}
+#nh-preview .nh-section .ns-info,#nh-preview .nh-section .ns-summary {
+  border-top:1px solid var(--ns-rule);overflow-wrap:anywhere;padding:10px 12px;
+}
+#nh-preview .nh-section .ns-info .ns-row {justify-content:flex-start}
+#nh-preview .nh-section .ns-info span {color:var(--ns-muted)}
+#nh-preview .nh-section .ns-info output {font:12px/1.8 ui-monospace,Consolas,monospace;color:var(--ns-accent)}
+#nh-preview .nh-section [data-ns=difference] {font-size:12px}
+#nh-preview .nh-section .ns-summary b {color:var(--ns-fg);font-size:13px}
+#nh-preview .nh-section .ns-tags {justify-content:flex-start;gap:4px 13px;margin-top:7px}
+#nh-preview .nh-section .ns-tags:empty {display:none}
+#nh-preview .nh-section [data-ns=legend] {max-height:7.1em;overflow:auto;scrollbar-width:thin}
+#nh-preview .nh-section i {
+  display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:6px;
+  box-shadow:inset 0 0 0 1px var(--ns-rule);
+}
+@container nh-section (max-width:350px) {
+  #nh-preview .nh-section .ns-header,#nh-preview .nh-section .ns-nav {padding-inline:7px;gap:5px}
+  #nh-preview .nh-section .ns-header button {padding:4px 6px;font-size:12px}
+}
+@media(pointer:coarse) {
+  #nh-preview .nh-section button,#nh-preview .nh-section input {min-width:44px;min-height:44px}
+  #nh-preview .nh-section input[type=number] {font-size:16px}
+  #nh-preview .nh-section .ns-nav {grid-template-columns:auto 44px minmax(22px,1fr) 44px}
+}
