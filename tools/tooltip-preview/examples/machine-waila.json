@@ -1,0 +1,6 @@
+{
+  "source": "machine",
+  "java": { "file": "ExampleMachine.java", "method": "getWailaBody" },
+  "state": { "nbt": { "active": false, "stored": 7 } },
+  "waila": { "head": ["Example machine"] }
+}

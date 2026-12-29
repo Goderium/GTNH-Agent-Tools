@@ -1,0 +1,5 @@
+{
+  "source": "machine",
+  "java": { "file": "ExampleMachine.java", "method": "getInfoData" },
+  "state": { "fields": { "active": true, "stored": 42 } }
+}
