@@ -1,0 +1,5 @@
+[
+  {"name":"sky", "background":"cbe5ff"},
+  {"name":"solid", "layers":["solid"]},
+  {"name":"window", "layers":["glass"]}
+]

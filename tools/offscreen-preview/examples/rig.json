@@ -1,0 +1,43 @@
+{
+  "name": "双轴观察窗",
+  "tiers": ["下转子", "双转子"],
+  "controller": [0, -1, -4],
+  "parts": [
+    {"id":"stand","name":"底架"},
+    {"id":"shield","name":"观察窗"},
+    {"id":"low","name":"下叶片","motion":"low"},
+    {"id":"high","name":"上叶片","motion":"high"}
+  ],
+  "materials": {
+    "base":{"name":"石墨","color":"#536578"},
+    "cap":{"name":"轴承","color":"#b5c9cc"},
+    "green":{"name":"下叶片","color":"#34c6ad"},
+    "gold":{"name":"上叶片","color":"#ffae57"},
+    "window":{"name":"护面","color":"#82dbff","surface":"glass","opacity":0.24,"cullSame":true},
+    "led":{"name":"指示灯","color":"#f8eea5"}
+  },
+  "boxes":[
+    [-4,-2,-4,9,1,9,"base",0,1],
+    [0,-1,-4,1,1,1,"led",0,1],
+    [0,-1,0,1,6,1,"cap",0,1],
+    [-4,-1,-4,1,6,1,"base",0,1],
+    [4,-1,-4,1,6,1,"base",0,1],
+    [-4,5,-4,9,1,1,"cap",0,1],
+    [-3,0,-4,7,5,1,"window",1,1],
+    [-3,0,0,3,1,1,"green",2,1],
+    [1,0,0,3,1,1,"green",2,1],
+    [-3,0,-1,2,1,1,"green",2,1],
+    [2,0,1,2,1,1,"green",2,1],
+    [0,3,-3,1,1,3,"gold",3,2],
+    [0,3,1,1,1,3,"gold",3,2],
+    [-1,3,-3,1,1,2,"gold",3,2],
+    [1,3,2,1,1,2,"gold",3,2]
+  ],
+  "animation":{
+    "pivot":[0,0,0],"period":12,"cycle":6,
+    "groups":[
+      {"id":"low","name":"下轴","pivot":[0,0,0],"degreesPerSecond":30},
+      {"id":"high","name":"上轴","pivot":[0,3,0],"degreesPerSecond":-45}
+    ]
+  }
+}

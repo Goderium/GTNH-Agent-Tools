@@ -1,0 +1,18 @@
+{
+  "format":"gtnh-preview-view",
+  "version":1,
+  "tier":2,
+  "controller":[0,-1,-4],
+  "origin":[0,0,0],
+  "camera":{
+    "target":[0,1.4,0],
+    "yaw":0.57, "pitch":0.39, "span":14,
+    "projection":"orthographic",
+    "distance":28, "width":640, "height":480
+  },
+  "hiddenPartIds":[],
+  "section":null,
+  "selection":[3,0,0],
+  "animation":{"drive":"running","time":1.25,"phase":0.5},
+  "layers":"all"
+}
