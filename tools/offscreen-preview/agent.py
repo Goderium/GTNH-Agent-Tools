@@ -11,13 +11,14 @@ import tempfile
 import time
 import zipfile
 
+import gif_export
 from compare import cases
 from exchange import prepare, sha
 from report import finish
 
 ROOT = Path(__file__).resolve().parent
 VERSION = "2.9.4-nightly-20150209"
-PYTHON = ("agent.py", "exchange.py", "structure.py", "glass.py", "compare.py", "report.py")
+PYTHON = ("agent.py", "exchange.py", "structure.py", "glass.py", "compare.py", "report.py", "gif_export.py")
 
 
 def arguments():
@@ -54,6 +55,8 @@ def arguments():
     parser.add_argument("--compare", action="append", choices=["lighting", "layers"])
     parser.add_argument("--batch", type=Path, help="JSON array of named appearance overrides")
     parser.add_argument("--video", action="store_true", help="encode preview.mp4 with ffmpeg")
+    parser.add_argument("--gif", action="store_true", help="encode a looping preview.gif with ffmpeg")
+    gif_export.options(parser)
     parser.add_argument("--check", action="store_true", help="run fixed regression tests before export")
     parser.add_argument("--lwjgl", type=Path, help="LWJGL 2 jar (use with --natives)")
     parser.add_argument("--natives", type=Path, help="matching Windows natives jar")
@@ -64,6 +67,10 @@ def arguments():
         parser.error("expected 1..7200 frames and 1..120 fps")
     if a.video and not shutil.which("ffmpeg"):
         parser.error("video requires ffmpeg on PATH")
+    if a.gif:
+        gif_export.validate(parser, a)
+    elif a.gif_fps is not None or a.gif_size:
+        parser.error("--gif-fps and --gif-size require --gif")
     if bool(a.lwjgl) != bool(a.natives):
         parser.error("supply --lwjgl and --natives together")
     a.output = (a.output or ROOT / "out" / f"{a.scene}-{time.time_ns()}").resolve()
@@ -122,6 +129,8 @@ def run(a, work):
                             "-i", pattern+"-%06d.png", "-frames:v", str(a.frames), "-c:v", "libx264",
                             "-crf", "15", "-pix_fmt", "yuv420p", "-movflags", "+faststart", name+".mp4"],
                            cwd=output, check=True)
+    if a.gif:
+        report["gif"] = gif_export.encode(output, output, a, len(variants) > 1)
     changed = [name for name, path in files.items() if not path.exists() or sha(path.read_bytes()) != hashes[name]]
     changed.extend(name for name, digest in tool_hashes.items() if sha((ROOT / name).read_bytes()) != digest)
     if changed:
@@ -130,6 +139,8 @@ def run(a, work):
                   toolSha256=tool_hashes,
                   lwjglSha256=sha(jar.read_bytes()), dllSha256=sha(dll))
     summary = finish(work, config, report)
+    if a.gif:
+        summary["gif"] = report["gif"]
     a.output.mkdir(parents=True, exist_ok=True)
     if any(a.output.iterdir()):
         raise ValueError("Output no longer empty")

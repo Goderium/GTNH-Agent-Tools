@@ -2,9 +2,11 @@
 
 import base64
 import csv
+import io
 import json
 import os
 from pathlib import Path
+import shutil
 import struct
 import subprocess
 import sys
@@ -14,10 +16,12 @@ from unittest.mock import patch
 import zlib
 
 import agent
+import gif_export
 from compare import cases
 from exchange import prepare
 
 ROOT = Path(__file__).resolve().parent
+MEDIA = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
 
 
 def read(path):
@@ -105,7 +109,7 @@ class InputTests(unittest.TestCase):
     def test_glass_input_fallback_and_validation(self):
         self.view["display"] = {"style": "compact"}
         window = self.model["materials"]["window"]
-        window.update(compact=True, texture="file:///do-not-read.png", faces={"up": png_uri()})
+        window.update(compact=True, texture="https://example.invalid/do-not-read.png", faces={"up": png_uri()})
         _, report = self.plan()
         self.assertEqual(report["structure"]["glass"]["materials"]["window"]["mode"], "mixed")
         self.assertTrue(any("未读取外部" in w for w in report["warnings"]))
@@ -186,6 +190,76 @@ class InputTests(unittest.TestCase):
             self.plan("--batch", str(path))
 
 
+class GifTests(unittest.TestCase):
+    def test_timing(self):
+        for frames, fps, target, count, duration in [(180, 30, 20, 120, 600), (1080, 30, 20, 720, 3600),
+                                                      (35, 30, 20, 23, 117), (1, 120, 50, 1, 2), (3, 30, 1, 1, 10)]:
+            with self.subTest(frames=frames):
+                n, cs, last = gif_export.timing(frames, fps, target)
+                self.assertEqual((n, cs), (count, duration))
+                self.assertGreaterEqual(last, 2)
+                self.assertEqual(int((n - 1) * cs / n + .5) + last, cs)
+
+    def test_invalid_options_before_java(self):
+        for args in ("--gif-fps 10", "--gif-size 4 4", "--gif --gif-size 0 240", "--gif --gif-size 1 4097",
+                     "--gif --gif-fps 0", "--gif --gif-fps 21", "--fps 60 --gif --gif-fps 51"):
+            with self.subTest(args=args), patch.object(sys, "argv", ["agent.py", "demo", *args.split()]), \
+                    patch.object(sys, "stderr", io.StringIO()), self.assertRaises(SystemExit):
+                agent.arguments()
+        with patch.object(sys, "argv", ["agent.py", "demo", "--gif"]), patch("shutil.which", return_value=None), \
+                patch.object(sys, "stderr", io.StringIO()) as err, self.assertRaises(SystemExit):
+            agent.arguments()
+        self.assertIn("ffmpeg", err.getvalue())
+
+    @staticmethod
+    def probe(path):
+        raw = subprocess.check_output(["ffprobe", "-v", "error", "-show_entries",
+                                       "stream=width,height,nb_frames,duration", "-of", "json", str(path)])
+        stream = json.loads(raw)["streams"][0]
+        return stream["width"], stream["height"], int(stream["nb_frames"]), float(stream["duration"])
+
+    @unittest.skipUnless(MEDIA, "requires ffmpeg and ffprobe")
+    def test_reencode_timing_padding_and_source_protection(self):
+        with tempfile.TemporaryDirectory() as folder:
+            src = Path(folder) / "原始 帧"
+            src.mkdir()
+            settings = dict(frames=36, fps=30, variants=1)
+            (src / "manifest.json").write_text(json.dumps(dict(settings=settings)), encoding="utf-8")
+            colors = {0: (180, 90, 10, 255), 2: (10, 180, 90, 255)}
+            for index in range(36):
+                uri = png_uri(8, colors.get(index, (30, 90, 180, 255)))
+                (src / f"frame-{index:06}.png").write_bytes(base64.b64decode(uri.split(",")[1]))
+            cmd = [sys.executable, "-B", "-X", "utf8", str(ROOT / "gif_export.py"), str(src)]
+            dst = Path(folder) / "分享"
+            args = [*cmd, "-o", str(dst), "--frames", "35", "--gif-fps", "20", "--gif-size", "19", "11"]
+            result = json.loads(subprocess.check_output(args))
+            self.assertEqual(result["output"], dst.name)
+            self.assertNotIn("source", result)
+            self.assertEqual(result["gif"]["durationCs"], 117)
+            gif = dst / "preview.gif"
+            self.assertEqual(self.probe(gif), (19, 11, 23, 1.17))
+            self.assertIn(b"NETSCAPE2.0\x03\x01\x00\x00", gif.read_bytes())
+            pixels = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(gif), "-frames:v", "2",
+                                              "-fps_mode", "passthrough", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"])
+            self.assertEqual(pixels[:3], b"\0\0\0")
+            center = (5 * 19 + 9) * 3
+            self.assertGreater(pixels[center], 150)
+            # The second sample is closer to source frame 2 (green) than frame 1 (blue).
+            self.assertGreater(pixels[19 * 11 * 3 + center + 1], 150)
+            self.assertEqual(len(list(src.iterdir())), 37)
+            self.assertNotEqual(subprocess.run(args, capture_output=True).returncode, 0)
+            short = Path(folder) / "one"
+            subprocess.check_output([*cmd, "-o", str(short), "--frames", "1", "--gif-fps", "1"])
+            self.assertEqual(self.probe(short / "preview.gif"), (8, 8, 1, .03))
+            native = Path(folder) / "native"
+            subprocess.check_output([*cmd, "-o", str(native)])
+            self.assertEqual(self.probe(native / "preview.gif"), (8, 8, 36, 1.2))
+            (src / "frame-000035.png").unlink()
+            missing = subprocess.run([*cmd, "-o", str(Path(folder) / "incomplete")], capture_output=True)
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertIn(b"frame-000035.png", missing.stderr)
+
+
 @unittest.skipUnless(os.getenv("OFFSCREEN_GL_TESTS") == "1", "requires LWJGL and OpenGL")
 class RenderTests(unittest.TestCase):
     def render(self, *args):
@@ -206,6 +280,22 @@ class RenderTests(unittest.TestCase):
             rows = list(csv.DictReader(log))
         self.assertGreater(int(rows[0]["nonBackgroundPixels"]), 0)
         return out, manifest, rows
+
+    @unittest.skipUnless(MEDIA, "requires ffmpeg and ffprobe")
+    def test_gif_and_video_share_original_frames(self):
+        options = ["demo", "--frames", "12", "--fps", "24", "--size", "144", "108", "--compare", "lighting"]
+        out, data, rows = self.render(*options, "--video", "--gif", "--gif-size", "99", "81", "--gif-fps", "12")
+        baseline, plain, original = self.render(*options, "--video")
+        self.assertNotIn("gif", plain)
+        self.assertFalse(list(baseline.glob("*.gif")))
+        self.assertEqual(rows, original)
+        self.assertEqual(data["gif"]["frames"], 6)
+        for name in ("preview", "compare"):
+            self.assertEqual(GifTests.probe(out / (name + ".gif")), (99, 81, 6, .5))
+            self.assertEqual(GifTests.probe(out / (name + ".mp4")), GifTests.probe(baseline / (name + ".mp4")))
+        self.assertEqual(GifTests.probe(out / "preview.mp4"), (144, 108, 12, .5))
+        for file in baseline.glob("*.png"):
+            self.assertEqual(file.read_bytes(), (out / file.name).read_bytes())
 
     def test_demo(self):
         _, data, _ = self.render("demo", "--check", "--pitch", "0.26", "--yaw", "2.6")

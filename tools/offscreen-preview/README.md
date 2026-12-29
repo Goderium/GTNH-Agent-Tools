@@ -1,10 +1,10 @@
 # Java 离屏动画预览
 
-在本地显卡上用 LWJGL 2 Pbuffer 渲染 PNG、对照图和 MP4。可以直接读[结构工作台](../structure-preview/README.md)的结构、视图模板或完整工程。可用内置的星轨场景检查离屏环境，无需启动 Minecraft。
+在本地显卡上用 LWJGL 2 Pbuffer 渲染 PNG、对照图、MP4 和循环 GIF。可以直接读[结构工作台](../structure-preview/README.md)的结构、视图模板或完整工程。可用内置的星轨场景检查离屏环境，无需启动 Minecraft。
 
 ## 先跑一帧
 
-在本工具目录用 PowerShell 执行。需要 Windows x64、Python 3.10+（仅标准库）、同一套 64 位 JDK 17 的 `java` 和 `javac`，以及支持兼容模式 OpenGL、VBO 和 Pbuffer 的图形会话。只有 `--video` 需要 PATH 中带 libx264 的 FFmpeg。
+在本工具目录用 PowerShell 执行。需要 Windows x64、Python 3.10+（仅标准库）、同一套 64 位 JDK 17 的 `java` 和 `javac`，以及支持兼容模式 OpenGL、VBO 和 Pbuffer 的图形会话。导出 MP4 或 GIF 还需在 PATH 中提供 FFmpeg。MP4 使用 libx264，GIF 使用 `palettegen` 和 `paletteuse`。只出 PNG 无需 FFmpeg。
 
 ```powershell
 # 检查离屏环境
@@ -15,6 +15,24 @@ python -B -X utf8 agent.py structure --structure examples/rig.json --view exampl
 ```
 
 默认从 `GRADLE_USER_HOME` 或用户目录下 `.gradle` 的 `caches/modules-2/files-2.1/org.lwjgl.lwjgl/` 读取 LWJGL `2.9.4-nightly-20150209` 的 lwjgl 和 lwjgl-platform natives-windows。若未找到或有多个候选，用 `--lwjgl <lwjgl.jar> --natives <natives-windows.jar>` 指定同版文件。工具只读本地依赖。建 Pbuffer 失败时检查 JDK 位数、DLL 版本、驱动和图形会话。
+
+## 导出循环 GIF
+
+```powershell
+# 只渲染一次。保留 768 × 768、30 fps 的原始 PNG 和 MP4，另出 512 × 512、20 fps 的 GIF
+python -B -X utf8 agent.py demo --size 768 768 --fps 30 --frames 180 --video --gif --gif-fps 20 --gif-size 512 512 -o out/demo6
+
+# 从上面的原始帧另出一份较小的 GIF，不启动 Java，也不改原目录
+python -B -X utf8 gif_export.py out/demo6 --gif-fps 15 --gif-size 400 400 -o out/demo-small
+
+# 同样适用于工作台工程。按原帧率与各自画幅生成主图和拼图 GIF
+python -B -X utf8 agent.py structure --structure examples/rig.json --view examples/view.json --compare lighting --frames 120 --fps 20 --gif
+```
+
+- `--gif` 可单独使用，也可与 `--video` 并用。原始 PNG 数量由 `--frames` 控制，默认只有一张。6 秒、30 fps 应取 180 帧，包含第 0 帧，下一轮起点不重复取。无限循环只规定播放方式，首尾姿态由场景决定。
+- `--gif-fps` 单独设置 GIF 帧率，可取 1 到 50 的整数，不能超过源帧率。默认沿用 `--fps`，超过 50 时降至 50。按完整时长选择最接近的原帧，不插帧。GIF 以 10 毫秒计时，按累计时间取整并校正末帧，避免长片逐帧累积误差。为兼容播放器每帧至少 20 毫秒。20、25、50 fps 的整秒片段每帧等长。
+- `--gif-size 宽 高` 指定 GIF 画布，每边 1 到 4096 像素，可用奇数。画幅比例不同时用 Lanczos 等比缩放、居中补黑边，不裁切。主图和拼图共用指定尺寸。省略时各自沿用原 PNG 尺寸。两个 GIF 参数只影响 GIF。
+- [gif_export.py](gif_export.py) 只需 Python 和 FFmpeg。输入为工具原有导出目录，须保留 `manifest.json`、连续的主图 PNG 和已有的拼图 PNG。可加 `--frames 180` 仅取前 180 张源帧，默认取全部。指定新的或空的 `-o` 目录，里面只写 GIF。编码分两遍读取 PNG，先生成整段调色板，再按固定图案抖动，临时调色板保存在本机临时目录。
 
 ## 工作台选机位，离屏取同一帧
 
@@ -87,6 +105,7 @@ python -B -X utf8 agent.py structure --structure out/rig.project.json --frames 4
 | `frame-000000.png`、`v1-000000.png` 等 | 主图与附加变体的 RGB 原图。颜色、细线与遮挡请比较 PNG。 |
 | `compare-000000.png` | 多个变体的对照拼图，单格最长边 960 像素。 |
 | `preview.mp4`、`compare.mp4` | `--video` 另外生成主图视频，有多图时再生成拼图视频。H.264，YUV 4:2:0。 |
+| `preview.gif`、`compare.gif` | `--gif` 额外生成无限循环的主图和可选拼图。标准输出与渲染回执的 `gif` 对象记录目标帧率、实际帧数、总时长 `durationCs`（百分之一秒）、循环值 0、各文件的尺寸和字节数。 |
 | `frames.csv` | 每帧每个变体一行。记录文件、时刻、相位、背景、图层、非背景像素、提交标志和追踪坐标。末列 `centerRGB` 为 PNG 左上原点下 `(宽 // 2, 高 // 2)` 的原始色值。 |
 | `manifest.json` | 相机和时间参数、输入与代码 SHA-256、回归结果、结构面数和各变体首帧详情。最后写入，用来识别完整导出。清单和标准输出不采集显卡型号、驱动或 Java 版本。 |
 
@@ -99,7 +118,7 @@ python -B -X utf8 agent.py structure --structure out/rig.project.json --frames 4
 `--check` 先用独立的 440 × 440 上下文检查，再按指定画幅输出。合成场景查空画面和晶体中心。结构的 5 项网格检查覆盖玻璃背衬、转子分界、前后遮挡、旋转方向和投影。另有 5 项玻璃检查，使用测试生成的 PNG 验证 47 种连纹、乘数为 1 的分层、透明度相乘、转子间的连纹边界及底面方向。
 
 ```powershell
-# 先执行输入检查，再启用显卡测试
+# 先执行输入检查，再启用显卡测试。媒体测试需 ffmpeg 和 ffprobe
 python -B -X utf8 -m unittest -v test_preview
 $env:OFFSCREEN_GL_TESTS = '1'
 python -B -X utf8 -m unittest -v test_preview
