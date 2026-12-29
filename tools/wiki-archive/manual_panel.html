@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>GTNH · 目录与原文</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.65 "Microsoft YaHei",sans-serif;color:#192e35;background:#f2f5f4;margin:0}
+main{width:min(970px,95%);margin:32px auto 60px}header,.line,.row,footer{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:27px;letter-spacing:.5px}h2{font-size:19px;margin-bottom:8px}small,details,p,footer{color:#52656c;font-size:14px}small{display:block}
+section,.metrics{margin-top:16px;background:#fff;border-radius:14px;border:1px solid #dce5e2;padding:20px 24px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);background:#133e3d;color:white;gap:10px;border:none}
+.metrics b{display:block;font-size:31px;line-height:1.35;font-variant-numeric:tabular-nums}.metrics small{color:#b9dbd4}
+a,button{font:inherit;cursor:pointer;color:#09675c}button,.action{border:none;display:inline-block;text-decoration:none;border-radius:8px;background:#086c60;color:white;padding:9px 16px;font-weight:bold}
+button:hover,.action:hover{background:#08574e}.quiet{background:#e9f2f0;color:#176158;font-weight:normal}.quiet:hover{background:#d4e8e5}
+#mark{padding:7px 15px;color:#784718;background:#fff7e9;border:1px dashed #b28a5a;border-radius:7px;cursor:grab;text-decoration:none;display:inline-block}
+#light{border-radius:24px;color:#176158;background:#dceee7;padding:5px 14px;font-size:14px}.row{padding:13px 0;border-top:1px solid #e7eceb}
+#spaces,#tasks{margin-top:14px}.row:last-child{padding-bottom:0}summary{cursor:pointer}details{margin-top:10px}textarea{width:100%;height:135px}code{overflow-wrap:anywhere}
+.warn{color:#8a4812;background:#fff1dd;padding:10px 14px;border-radius:8px;margin:12px 0;white-space:pre-wrap}.ok{font-size:14px;color:#09675c}
+footer{padding:16px 0}#stop[hidden],#alert:empty{display:none}#path{font-size:13px}button:disabled{opacity:.6}
+@media(max-width:600px){section,.metrics{padding:14px}.metrics b{font-size:23px}small{font-size:13px}main{margin-top:18px}}
+</style></head><body><main>
+<header><div><small>GTNH 中文维基　 /　 本地原文库</small><h1>目录与原文</h1></div><span id="light" role="status"></span></header>
+<div class="metrics"><div><small>本地原文</small><b id="local"></b></div><div><small>目录已见</small><b id="seen"></b></div><div><small>已知缺页</small><b id="missing"></b></div></div>
+<div class="warn" id="alert" role="alert"></div>
+<section><div class="line"><h2>01　保存目录</h2><a id="mark" draggable="true" href="@@BOOKMARK@@">↓ 保存本页并翻页</a></div>
+<p>第一次用，把右侧按钮拖到书签栏（Ctrl+Shift+B）。打开下方目录，每看完一页就点一次该书签，末页会停下。</p>
+<details><summary>如何保存、断点续接与手动补救</summary>
+<p>书签只读取当前目录的标题、重定向标记和翻页位置。下载文件保留原名。若浏览器询问保存位置，请选下面的目录。遇到验证或限流请暂停。</p>
+<p>如果书签不可用，在目录页按 Ctrl+S 另存为「网页，仅 HTML」，放进本轮目录，各页文件名需不同。面板只从连续核对通过的位置续接，下载取消时可重开该页。</p></details>
+<div id="spaces"></div></section>
+<section><h2>02　导出当前修订</h2><p id="summary"></p><div id="tasks"></div>
+<details><summary id="past"></summary><div id="history"></div></details></section>
+<footer><div><span id="note"></span><br><code id="path"></code></div><button type="button" id="stop" class="quiet" hidden>停止接收</button></footer>
+</main><script>
+const first=@@INITIAL@@;
+const live=location.protocol==='http:' && location.hostname==='127.0.0.1';
+const el=id=>document.getElementById(id);
+const make=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
+el('mark').onclick=e=>{e.preventDefault();alert('请按住这个按钮拖到浏览器书签栏，然后在灰机目录页点击书签。')};
+let last='';
+function render(d){
+ const r=d.report;
+ for(const key of ['local','seen','missing'])el(key).textContent=r[key].toLocaleString('en-US');
+ el('spaces').replaceChildren();el('tasks').replaceChildren();el('history').replaceChildren();
+ for(const s of r.spaces){
+  const row=make('div','','row'),box=make('div','');
+  box.append(make('b',s.label+'　'+s.matched+' / '+s.seen+' 已匹配'),make('small','连续 '+s.pages+' 页　缺 '+s.missing+' 页'+(s.waiting?'　另有 '+s.waiting+' 页待接续':'')));
+  row.append(box);
+  if(s.url){const a=make('a','打开第 '+(s.pages+1)+' 页 ↗','action');a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';box.append(make('small','起始标题　'+(s.cursor||'首页')));row.append(a)}
+  else row.append(make('span',s.complete?'已核对至末页':'分页待复核','ok'));
+  el('spaces').append(row);
+ }
+ el('summary').textContent=d.forms.length?'每次点击导出一批 XML，文件保留原名。收到原件后会重新核对缺页。':r.missing?'仍有未返回的标题，请查看提示。':'当前目录中已见的标题均有原文。目录只核对标题，无法确认修订日期。';
+ for(const g of d.forms){
+   const f=make('form','','row');f.action='https://gtnh.huijiwiki.com/wiki/特殊:导出页面';f.target='_blank';f.rel='noopener noreferrer';f.method='post';f.acceptCharset='UTF-8';
+   for(const key of ['curonly','wpDownload']){const i=document.createElement('input');i.type='hidden';i.name=key;i.value='1';f.append(i)}
+   const box=make('div','');box.append(make('b','第 '+g.batch+' 批　'+g.titles.length+' 页'),make('small',g.label));
+   const details=make('details',''),area=make('textarea','');area.name='pages';area.readOnly=true;area.value=g.titles.join('\n');details.append(make('summary','查看标题'),area);box.append(details);
+   const b=make('button','下载 XML');b.type='submit';f.append(box,b);
+   f.onsubmit=()=>{b.disabled=true;b.textContent='等待下载…';setTimeout(()=>{b.disabled=false;b.textContent='重新下载'},12000)};
+   el('tasks').append(f);
+ }
+ el('past').textContent='已接收 '+d.done.length+' 批　·　查看回执';
+ for(const g of d.done)el('history').append(make('p','第 '+g.batch+' 批　'+g.received+' / '+g.expected+' 页'));
+ el('path').textContent=d.path;
+ el('note').textContent=live?'保留此页即可自动接收下载。关闭后，服务闲置 30 分钟退出。':'静态预览。双击同目录的 start-panel.pyw 开启自动接收。';
+ last=JSON.stringify(d);
+}
+function show(d){if(JSON.stringify(d.data)!==last)render(d.data);el('light').textContent=d.status;el('alert').textContent=[d.error,...d.data.warnings].filter(Boolean).join('\n')}
+show({data:first,status:live?'正在连接本地接收器':'静态面板'});
+if(live){
+ let running=true;
+ async function poll(){
+  try{const response=await fetch('status',{cache:'no-store',signal:AbortSignal.timeout(8000)});show(await response.json())}
+  catch{el('light').textContent='接收器离线，请重新启动'}
+  if(running)setTimeout(poll,2200)
+ }
+ el('stop').hidden=false;
+ el('stop').onclick=async()=>{try{await fetch('stop',{method:'POST',headers:{'X-Panel':'stop'}});running=false;el('light').textContent='已停止接收';el('stop').hidden=true;el('note').textContent='再次双击 start-panel.pyw 可续接。'}catch{el('light').textContent='接收器离线'}};
+ poll();
+}
+</script></body></html>

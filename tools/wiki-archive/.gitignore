@@ -1,0 +1,26 @@
+# Private local credentials, settings and archive data
+*.dpapi
+*.key
+*.pem
+*.pfx
+*.p12
+*.har
+*.cookies
+cookies.txt
+api-panel.json
+.env*
+*.sqlite*
+*.jsonl
+*.xml
+*.xml.gz
+*.xml.bz2
+*.xml.xz
+/cache/
+/objects/
+/snapshots/
+/articles/
+/supplement/
+/search/
+/background/
+/current.json
+/status.json
